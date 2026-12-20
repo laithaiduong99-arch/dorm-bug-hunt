@@ -1,4 +1,4 @@
-/* 宿舍灭虫行动: game loop, input, scoring. */
+/* 宿舍灭虫行动 / Dorm Bug Hunt: game loop, input, scoring. All player-facing text comes from i18n.js. */
 (function () {
   'use strict';
   const D = window.DORM, W = D.W, H = D.H, ROUND = 60;
@@ -8,14 +8,7 @@
 
   const TOOLS = { slipper: { r: 24 }, swatter: { r: 32 }, tape: { r: 22 } };
   const BUGS = { roach: { r: 11, pts: 10 }, mosquito: { r: 9, pts: 8 }, stink: { r: 12, pts: 15 }, moth: { r: 12, pts: 6 } };
-  const TIPS = {
-    indoor: '<b>现实小贴士</b>：蟑螂爱躲桌底和柜子缝，垃圾当天倒，零食封口放。臭大姐别拍，用纸巾或胶带包住丢进马桶冲走。',
-    balcony: '<b>现实小贴士</b>：臭大姐秋天找地方过冬，晾的衣服收进来前抖一抖。纱窗关严、地漏加盖，能挡住大半虫子。'
-  };
-  const NOTES = {
-    indoor: '上床下桌：蟑螂贴着地面跑，臭大姐爱趴在被子、窗帘和衣柜上。',
-    balcony: '晾着的衣服最招臭大姐，飞蛾围着灯泡转，地漏里会钻出蟑螂。'
-  };
+  const T = (k, v) => window.I18N.t(k, v);
   const TC = { good: '#23794a', bad: '#c8392b', warn: '#a8640a', muted: '#56675e' };
 
   const S = {
@@ -157,24 +150,24 @@
     if (!esc || b.demo || !S.running) return;
     S.stats.escaped++;
     const cx = Math.max(60, Math.min(W - 60, b.x));
-    if (b.type === 'roach') { addScore(-3); text(cx, b.y - 14, '蟑螂溜了 -3', 'bad'); }
-    else if (b.type === 'mosquito') { addScore(-3); text(cx, H - 40, '被叮了个包 -3', 'bad'); }
-    else if (b.type === 'stink') { addScore(-4); cloud(b.x, b.y, 0.55); text(b.x, b.y - 16, '钻进' + b.hideName + '了 -4', 'bad'); addStink(12); }
-    else text(cx, 40, '飞蛾飞走了', 'muted');
+    if (b.type === 'roach') { addScore(-3); text(cx, b.y - 14, T('float.roachEscaped'), 'bad'); }
+    else if (b.type === 'mosquito') { addScore(-3); text(cx, H - 40, T('float.bitten'), 'bad'); }
+    else if (b.type === 'stink') { addScore(-4); cloud(b.x, b.y, 0.55); text(b.x, b.y - 16, T('float.hid', { place: T('hide.' + b.hideName) }), 'bad'); addStink(12); }
+    else text(cx, 40, T('float.mothGone'), 'muted');
   }
   function kill(b, kind) {
     b.dead = true; b.dk = kind; b.dt = 0; b.tapeRot = rand(-0.4, 0.4);
     S.combo = (S.t - S.lastKill < 1.5) ? S.combo + 1 : 1; S.lastKill = S.t;
     const p = BUGS[b.type].pts + (S.combo > 1 ? (S.combo - 1) * 2 : 0);
     addScore(p); S.stats[b.type]++;
-    text(b.x, b.y - 16, '+' + p + (S.combo > 1 ? ' 连击×' + S.combo : ''), 'good');
+    text(b.x, b.y - 16, '+' + p + (S.combo > 1 ? T('float.combo', { n: S.combo }) : ''), 'good');
     if (kind === 'splat') S.decals.push({ x: b.x, y: b.y, a: b.ang, t: 0, col: 'rgba(92,52,24,' });
     sfx('kill');
   }
   function squash(b, tool) {
     b.dead = true; b.dk = tool === 'slipper' ? 'splat' : 'zap'; b.dt = 0; S.combo = 0; S.stats.squash++;
     addScore(-5); cloud(b.x, b.y, tool === 'slipper' ? 1 : 0.8);
-    text(b.x, b.y - 18, '好臭！-5', 'bad');
+    text(b.x, b.y - 18, T('float.stinky'), 'bad');
     if (tool === 'slipper') S.decals.push({ x: b.x, y: b.y, a: b.ang, t: 0, col: 'rgba(120,140,40,' });
     sfx('stink'); addStink(tool === 'slipper' ? 28 : 20);
   }
@@ -200,55 +193,68 @@
     const t = pick.type;
     if (t === 'roach') {
       if (tool === 'slipper') kill(pick, 'splat');
-      else { dodge(pick); text(pick.x, pick.y - 16, tool === 'tape' ? '粘不住，换拖鞋' : '蟑螂不怕电，换拖鞋', 'warn'); }
+      else { dodge(pick); text(pick.x, pick.y - 16, T(tool === 'tape' ? 'float.roachTape' : 'float.roachZap'), 'warn'); }
     } else if (t === 'mosquito' || t === 'moth') {
       if (tool === 'swatter') kill(pick, 'zap');
-      else { dodge(pick); text(pick.x, pick.y - 16, tool === 'slipper' ? '太慢了，换电蚊拍' : '粘不到，换电蚊拍', 'warn'); }
+      else { dodge(pick); text(pick.x, pick.y - 16, T(tool === 'slipper' ? 'float.flySlipper' : 'float.flyTape'), 'warn'); }
     } else if (tool === 'tape') kill(pick, 'tape');
     else squash(pick, tool);
   }
 
   /* ---------- round flow ---------- */
   function grade(s, stunk) {
-    if (stunk) return ['不合格', '宿舍被熏翻了，赶紧开窗通风'];
-    if (s >= 420) return ['优秀', '楼管阿姨点名表扬'];
-    if (s >= 260) return ['良好', '干净得能直接躺'];
-    if (s >= 130) return ['合格', '还有几只漏网之虫'];
-    return ['不合格', '虫子比你还活跃'];
+    const k = stunk ? 'fail' : s >= 420 ? 'excellent' : s >= 260 ? 'good' : s >= 130 ? 'pass' : 'fail';
+    return [T('grade.' + k), T(stunk ? 'grade.stunkNote' : 'grade.' + k + 'Note')];
   }
   function start() {
     Object.assign(S, { running: true, time: ROUND, score: 0, stink: 0, bugs: [], fx: [], texts: [], clouds: [], decals: [], spawnT: 0.4, combo: 0, lastKill: -9 });
     S.stats = { roach: 0, mosquito: 0, stink: 0, moth: 0, squash: 0, escaped: 0 };
     $('startPanel').hidden = true; $('endPanel').hidden = true; audio();
   }
+  let lastEnd = null;
   function end(stunk) {
     S.running = false;
-    const s = Math.round(S.score), st = S.stats, g = grade(s, stunk), prev = best[S.scene] || 0;
+    const s = Math.round(S.score), prev = best[S.scene] || 0;
     if (s > prev) { best[S.scene] = s; saveBest(best); }
-    const d = new Date();
-    $('endDate').textContent = d.getFullYear() + '.' + (d.getMonth() + 1) + '.' + d.getDate();
-    $('r-scene').textContent = sc().name;
-    $('r-roach').textContent = st.roach + ' 只'; $('r-mosquito').textContent = st.mosquito + ' 只';
-    $('r-moth').textContent = st.moth + ' 只'; $('r-stink').textContent = st.stink + ' 只';
-    $('r-squash').textContent = st.squash + ' 次'; $('r-escaped').textContent = st.escaped + ' 只';
-    $('row-moth').hidden = S.scene !== 'balcony';
-    $('endScore').textContent = s;
-    const stamp = $('stamp'); stamp.textContent = g[0]; stamp.style.animation = 'none'; void stamp.offsetWidth; stamp.style.animation = '';
-    let note = g[1] + '。';
-    if (s > prev && prev > 0) note += '刷新了本区域最高分！'; else if (s <= prev) note += '本区域最高 ' + prev + ' 分。';
-    $('endNote').textContent = note;
-    $('switchBtn').textContent = S.scene === 'indoor' ? '去阳台' : '回室内';
+    lastEnd = { s, prev, stunk, st: S.stats, scene: S.scene, date: new Date() };
+    renderEnd(true);
     $('endPanel').hidden = false; sfx(stunk ? 'stink' : 'end');
+  }
+  /* Fills the inspection sheet from the last result; re-run on language change. */
+  function renderEnd(animate) {
+    const e = lastEnd; if (!e) return;
+    const g = grade(e.s, e.stunk), st = e.st, d = e.date;
+    const n = v => T('end.count', { n: v });
+    $('endDate').textContent = d.getFullYear() + '.' + (d.getMonth() + 1) + '.' + d.getDate();
+    $('r-scene').textContent = T('scene.' + e.scene);
+    $('r-roach').textContent = n(st.roach); $('r-mosquito').textContent = n(st.mosquito);
+    $('r-moth').textContent = n(st.moth); $('r-stink').textContent = n(st.stink);
+    $('r-squash').textContent = T('end.times', { n: st.squash }); $('r-escaped').textContent = n(st.escaped);
+    $('row-moth').hidden = e.scene !== 'balcony';
+    $('endScore').textContent = e.s;
+    const stamp = $('stamp'); stamp.textContent = g[0];
+    if (animate) { stamp.style.animation = 'none'; void stamp.offsetWidth; stamp.style.animation = ''; }
+    let note = T('end.sentence', { s: g[1] });
+    if (e.s > e.prev && e.prev > 0) note += T('end.newBest'); else if (e.prev > 0) note += T('end.best', { n: e.prev });
+    $('endNote').textContent = note;
+    $('switchBtn').textContent = T(e.scene === 'indoor' ? 'end.toBalcony' : 'end.toIndoor');
+  }
+  /* Text that depends on the current scene or state (static text is handled by i18n.js). */
+  function refreshText() {
+    const name = S.scene;
+    $('startTitle').textContent = T('start.title', { scene: T('scene.' + name) });
+    $('sceneNote').textContent = T('note.' + name); $('tip').innerHTML = T('tip.' + name);
+    const bl = $('bestLine'); bl.hidden = !best[name]; bl.textContent = best[name] ? T('start.best', { n: best[name] }) : '';
+    $('muteBtn').textContent = T(S.muted ? 'ui.soundOff' : 'ui.soundOn');
+    renderEnd(false);
   }
   function setScene(name) {
     S.scene = name; S.running = false;
     document.querySelectorAll('.seg').forEach(b => b.setAttribute('aria-selected', String(b.dataset.scene === name)));
     Object.assign(S, { fx: [], texts: [], clouds: [], decals: [], stink: 0, score: 0, time: ROUND });
     buildBg(); demo();
-    $('startTitle').textContent = sc().name + ' · 60 秒清虫';
-    $('sceneNote').textContent = NOTES[name]; $('tip').innerHTML = TIPS[name];
+    refreshText();
     document.querySelectorAll('.guide li').forEach(li => { li.hidden = !li.dataset.in.split(' ').includes(name); });
-    const bl = $('bestLine'); bl.hidden = !best[name]; bl.textContent = best[name] ? '本区域最高分：' + best[name] : '';
     $('endPanel').hidden = true; $('startPanel').hidden = false;
   }
   function setTool(t) {
@@ -420,9 +426,10 @@
   $('againBtn').addEventListener('click', start);
   $('switchBtn').addEventListener('click', () => setScene(S.scene === 'indoor' ? 'balcony' : 'indoor'));
   $('muteBtn').addEventListener('click', e => {
-    S.muted = !S.muted; e.currentTarget.textContent = S.muted ? '音效：关' : '音效：开';
+    S.muted = !S.muted; e.currentTarget.textContent = T(S.muted ? 'ui.soundOff' : 'ui.soundOn');
     e.currentTarget.setAttribute('aria-pressed', String(S.muted));
   });
+  window.addEventListener('langchange', refreshText);
   let rz = 0;
   window.addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(resize); });
 

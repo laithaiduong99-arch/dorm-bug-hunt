@@ -276,13 +276,13 @@
     indoor: {
       name: '室内', draw: indoor, floor: { y0: 452, y1: 548 },
       crawl: [{ x: 30, y: 96, w: 190, h: 50 }, { x: 256, y: 40, w: 128, h: 150 }, { x: 14, y: 170, w: 230, h: 250 }, { x: 270, y: 210, w: 118, h: 210 }],
-      hide: [{ x: 150, y: 132, n: '被子' }, { x: 330, y: 330, n: '衣柜缝' }, { x: 268, y: 110, n: '窗帘' }],
+      hide: [{ x: 150, y: 132, n: 'quilt' }, { x: 330, y: 330, n: 'wardrobe' }, { x: 268, y: 110, n: 'curtain' }],
       mix: { roach: 0.36, mosquito: 0.32, stink: 0.32 }
     },
     balcony: {
       name: '阳台', draw: balcony, floor: { y0: 458, y1: 548 }, drain: { x: 200, y: 505 }, bulb: { x: 352, y: 48 },
       crawl: [{ x: 50, y: 84, w: 60, h: 72 }, { x: 138, y: 74, w: 30, h: 84 }, { x: 196, y: 86, w: 64, h: 78 }, { x: 12, y: 256, w: 266, h: 160 }],
-      hide: [{ x: 80, y: 118, n: 'T恤' }, { x: 228, y: 124, n: '衬衫' }, { x: 152, y: 110, n: '毛巾' }],
+      hide: [{ x: 80, y: 118, n: 'tshirt' }, { x: 228, y: 124, n: 'shirt' }, { x: 152, y: 110, n: 'towel' }],
       mix: { stink: 0.42, moth: 0.22, mosquito: 0.18, roach: 0.18 }
     }
   };
