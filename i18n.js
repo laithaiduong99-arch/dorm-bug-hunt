@@ -186,6 +186,10 @@
     if (!ok(l) || l === lang) return;
     lang = l;
     try { localStorage.setItem(KEY, l); } catch (e) { /* storage blocked */ }
+    try { // keep a ?lang= link in step with the choice, so a reload doesn't switch back
+      const u = new URL(location.href);
+      if (u.searchParams.has('lang')) { u.searchParams.set('lang', l); history.replaceState(null, '', u); }
+    } catch (e) { /* no URL API */ }
     apply();
     window.dispatchEvent(new CustomEvent('langchange', { detail: l }));
   }
